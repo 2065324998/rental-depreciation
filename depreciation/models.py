@@ -44,6 +44,7 @@ class Property:
     placed_in_service: date
     components: list[Component] = field(default_factory=list)
     bonus_depreciation_rate: float = 0.0
+    annual_rental_income: float = 0.0
 
     @property
     def depreciable_basis(self) -> float:

@@ -11,6 +11,7 @@ from depreciation.models import (
 from depreciation.calculator import (
     calculate_component_schedule,
     calculate_property_schedule,
+    compute_tax_impact,
 )
 
 
@@ -97,3 +98,36 @@ class TestPropertySchedule:
         )
         schedule = calculate_property_schedule(prop)
         assert schedule.property_address == "999 Pine Rd"
+
+
+class TestTaxImpact:
+    def test_tax_impact_basic(self):
+        """Tax impact should produce results with positive savings."""
+        prop = Property(
+            address="789 Pine",
+            total_cost=200000,
+            land_value=30000,
+            placed_in_service=date(2024, 1, 1),
+            components=[Component(AssetClass.BUILDING_STRUCTURE, 170000)],
+            bonus_depreciation_rate=0.0,
+            annual_rental_income=0.0,
+        )
+        results = compute_tax_impact(prop, marginal_rate=0.30)
+        assert len(results) > 0
+        assert results[0]["tax_savings"] > 0
+        assert results[0]["year"] == 2024
+
+    def test_tax_impact_has_required_fields(self):
+        """Each result should have all required fields."""
+        prop = Property(
+            address="321 Elm",
+            total_cost=100000,
+            land_value=15000,
+            placed_in_service=date(2024, 6, 1),
+            components=[Component(AssetClass.BUILDING_STRUCTURE, 85000)],
+        )
+        results = compute_tax_impact(prop)
+        for r in results:
+            assert "year" in r
+            assert "depreciation" in r
+            assert "tax_savings" in r

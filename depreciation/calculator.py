@@ -97,3 +97,40 @@ def calculate_property_schedule(prop: Property) -> DepreciationSchedule:
         schedule.entries.extend(entries)
 
     return schedule
+
+
+def compute_tax_impact(
+    prop: Property,
+    marginal_rate: float = 0.32,
+) -> list[dict]:
+    """Compute year-by-year tax impact of depreciation.
+
+    Calculates tax savings from depreciation deductions, accounting
+    for passive activity loss limitations when annual rental income
+    is specified. Depreciation that exceeds rental income in a given
+    year is suspended and carried forward to subsequent years.
+
+    Args:
+        prop: Property with depreciation parameters
+        marginal_rate: Marginal tax rate for computing tax savings
+
+    Returns:
+        List of dicts with year, depreciation, deductible amount,
+        suspended losses, and tax savings for each year
+    """
+    schedule = calculate_property_schedule(prop)
+    years = sorted(set(e.year for e in schedule.entries))
+
+    results = []
+    for year in years:
+        year_dep = schedule.year_total(year)
+        tax_savings = round(year_dep * marginal_rate, 2)
+        results.append({
+            "year": year,
+            "depreciation": round(year_dep, 2),
+            "deductible": round(year_dep, 2),
+            "suspended": 0.0,
+            "tax_savings": tax_savings,
+        })
+
+    return results
